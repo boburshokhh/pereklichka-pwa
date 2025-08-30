@@ -1,0 +1,194 @@
+// app global css in SCSS form
+
+// Modern Design System Variables
+:root {
+  --primary-color: #1976d2;
+  --primary-light: #42a5f5;
+  --primary-dark: #1565c0;
+  --secondary-color: #ff6b35;
+  --success-color: #4caf50;
+  --warning-color: #ff9800;
+  --error-color: #f44336;
+  --text-primary: #212121;
+  --text-secondary: #757575;
+  --text-disabled: #bdbdbd;
+  --background: #fafafa;
+  --surface: #ffffff;
+  --border: #e0e0e0;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-elevated: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --border-radius: 8px;
+  --border-radius-small: 6px;
+}
+
+// Global Styles
+body {
+  background-color: var(--background);
+  color: var(--text-primary);
+  font-family:
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+
+// Modern Card Component
+.modern-card {
+  background: var(--surface);
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  transition: all 0.2s ease;
+
+  &:hover {
+    box-shadow: var(--shadow-elevated);
+  }
+
+  // Compact card variant
+  &.compact {
+    .q-card__section {
+      padding: 8px 12px;
+    }
+  }
+}
+
+// Student Card Specific Styles
+.student-card {
+  border-radius: var(--border-radius-small);
+  margin-bottom: 4px;
+
+  .q-card__section {
+    padding: 8px 12px;
+  }
+
+  .q-avatar {
+    font-size: 14px;
+  }
+
+  .q-btn {
+    min-width: 28px;
+    height: 28px;
+  }
+}
+
+// Modern Button Styles
+.modern-btn {
+  border-radius: var(--border-radius-small);
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0.3px;
+  transition: all 0.2s ease;
+
+  &.q-btn--standard {
+    &:hover {
+      transform: translateY(-1px);
+    }
+  }
+}
+
+// Modern Input Styles
+.modern-input {
+  .q-field__control {
+    border-radius: var(--border-radius-small);
+    border: 2px solid var(--border);
+    transition: all 0.3s ease;
+
+    &:hover {
+      border-color: var(--primary-light);
+    }
+
+    &.q-field--focused {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.1);
+    }
+  }
+}
+
+// Status Bar Component
+.status-bar {
+  background: var(--surface);
+  padding: 8px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border);
+}
+
+// Modern Header
+.modern-header {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  border-bottom: 1px solid var(--border);
+
+  .q-toolbar {
+    min-height: 56px;
+  }
+
+  .q-toolbar-title {
+    font-weight: 500;
+    font-size: 16px;
+  }
+}
+
+// Modern Navigation
+.modern-nav {
+  .q-tabs {
+    background: var(--surface);
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+
+    .q-tab {
+      border-radius: var(--border-radius-small);
+      margin: 4px;
+      transition: all 0.3s ease;
+
+      &:hover {
+        background: rgba(25, 118, 210, 0.1);
+      }
+
+      &.q-tab--active {
+        background: var(--primary-color);
+        color: white;
+      }
+    }
+  }
+}
+
+// Modern List Items
+.modern-list-item {
+  border-radius: var(--border-radius-small);
+  margin: 4px 0;
+  transition: all 0.3s ease;
+
+  &:hover {
+    background: rgba(25, 118, 210, 0.05);
+  }
+}
+
+// Avatar Styles
+.modern-avatar {
+  border-radius: 50%;
+  box-shadow: var(--shadow);
+}
+
+// Progress Indicators
+.modern-progress {
+  border-radius: var(--border-radius-small);
+  overflow: hidden;
+}
+
+// Chip Styles
+.modern-chip {
+  border-radius: var(--border-radius-small);
+  font-weight: 500;
+  transition: all 0.3s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow);
+  }
+}
