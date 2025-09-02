@@ -3,7 +3,7 @@
     :to="item.to"
     clickable
     v-ripple
-    exact-active-class="bg-primary text-white"
+    exact-active-class="bg-primary text-black"
     active-class="bg-grey-3"
     @click="$emit('click')"
   >
@@ -16,7 +16,7 @@
     </q-item-section>
 
     <q-item-section side v-if="item.badge">
-      <q-badge :color="getBadgeColor(item.badge)" text-color="white" :label="item.badge" />
+      <q-badge :color="getBadgeColor(item.badge)" text-color="black" :label="item.badge" />
     </q-item-section>
   </q-item>
 </template>
@@ -52,9 +52,17 @@ function getBadgeColor(badge: string): string {
 .q-item {
   border-radius: 8px;
   margin: 4px 8px;
+  color: #000000; /* Черный цвет текста по умолчанию */
 }
 
 .q-item:hover {
   background-color: rgba(25, 118, 210, 0.1);
+  color: #666666; /* Серый цвет текста при наведении */
+}
+
+/* Убеждаемся, что все текстовые элементы наследуют цвет */
+.q-item .q-item__label,
+.q-item .q-icon {
+  color: inherit;
 }
 </style>

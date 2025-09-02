@@ -1,11 +1,11 @@
 <template>
   <div class="q-pa-md">
-    <!-- Page Header -->
-    <div class="row items-center q-mb-lg">
+    <!-- Page Header - Compact -->
+    <div class="row items-center q-mb-md">
       <div class="col">
-        <h4 class="text-h4 q-ma-none">Перекличка</h4>
-        <p class="text-subtitle1 text-grey-6 q-mt-sm q-mb-none">
-          {{ rollCallStore.currentSession ? 'Перекличка в процессе' : 'Перекличка не начата' }}
+        <h5 class="text-h5 q-ma-none">Перекличка</h5>
+        <p v-if="rollCallStore.currentSession" class="text-caption text-grey-6 q-mt-xs q-mb-none">
+          В процессе
         </p>
       </div>
       <div class="col-auto">
@@ -13,7 +13,8 @@
           v-if="!rollCallStore.currentSession"
           color="primary"
           icon="play_arrow"
-          label="Начать перекличку"
+          label="Начать"
+          size="sm"
           @click="startRollCall"
           :loading="isStarting"
         />
@@ -21,95 +22,55 @@
           v-else
           color="positive"
           icon="check"
-          label="Завершить перекличку"
+          label="Завершить"
+          size="sm"
           @click="completeRollCall"
           :loading="isCompleting"
         />
       </div>
     </div>
 
-    <!-- Roll Call Progress -->
-    <div v-if="rollCallStore.currentSession" class="q-mb-lg">
-      <q-card>
-        <q-card-section>
-          <div class="row items-center q-mb-md">
-            <div class="col">
-              <h6 class="text-h6 q-ma-none">Прогресс переклички</h6>
-              <p class="text-body2 text-grey-6 q-mt-xs q-mb-none">
-                Начата {{ formatDateTime(rollCallStore.currentSession?.date) }}
-              </p>
-            </div>
-            <div class="col-auto">
-              <q-circular-progress
-                :value="rollCallStore.completionPercentage"
-                size="60px"
-                :thickness="0.2"
-                color="primary"
-                track-color="grey-3"
-                class="q-ma-md"
-              >
-                {{ rollCallStore.completionPercentage }}%
-              </q-circular-progress>
-            </div>
-          </div>
-
+    <!-- Compact Progress Bar -->
+    <div v-if="rollCallStore.currentSession" class="q-mb-sm">
+      <div class="row items-center no-wrap q-gutter-xs">
+        <div class="col">
           <q-linear-progress
             :value="rollCallStore.completionPercentage / 100"
             color="primary"
-            size="8px"
-            class="q-mb-md"
+            size="4px"
+            rounded
           />
-
-          <div class="row q-col-gutter-md">
-            <div class="col-6 col-sm-3">
-              <div class="text-center">
-                <div class="text-h6 text-grey-8">{{ rollCallStore.totalStudents }}</div>
-                <div class="text-caption text-grey-6">Всего</div>
-              </div>
-            </div>
-            <div class="col-6 col-sm-3">
-              <div class="text-center">
-                <div class="text-h6 text-positive">{{ rollCallStore.presentStudents.length }}</div>
-                <div class="text-caption text-grey-6">Присутствуют</div>
-              </div>
-            </div>
-            <div class="col-6 col-sm-3">
-              <div class="text-center">
-                <div class="text-h6 text-negative">{{ rollCallStore.absentStudents.length }}</div>
-                <div class="text-caption text-grey-6">Отсутствуют</div>
-              </div>
-            </div>
-            <div class="col-6 col-sm-3">
-              <div class="text-center">
-                <div class="text-h6 text-warning">{{ rollCallStore.unknownStudents.length }}</div>
-                <div class="text-caption text-grey-6">Не проверены</div>
-              </div>
-            </div>
-          </div>
-        </q-card-section>
-      </q-card>
+        </div>
+        <div class="col-auto text-caption text-grey-7">
+          {{ rollCallStore.completionPercentage }}%
+        </div>
+        <div class="col-auto">
+          <q-chip dense color="positive" text-color="white" size="sm">
+            {{ rollCallStore.presentStudents.length }}
+          </q-chip>
+          <q-chip dense color="negative" text-color="white" size="sm" class="q-ml-xs">
+            {{ rollCallStore.absentStudents.length }}
+          </q-chip>
+          <q-chip dense color="warning" text-color="white" size="sm" class="q-ml-xs">
+            {{ rollCallStore.unknownStudents.length }}
+          </q-chip>
+        </div>
+      </div>
     </div>
 
-    <!-- Search and Filter -->
-    <div class="row q-col-gutter-md q-mb-md">
-      <div class="col-12 col-md-6">
-        <q-input
-          v-model="searchQuery"
-          placeholder="Поиск по имени, комнате или группе..."
-          outlined
-          dense
-          clearable
-        >
+    <!-- Compact Search and Filter -->
+    <div class="row q-col-gutter-sm q-mb-sm">
+      <div class="col-8">
+        <q-input v-model="searchQuery" placeholder="Поиск..." outlined dense clearable>
           <template v-slot:prepend>
             <q-icon name="search" />
           </template>
         </q-input>
       </div>
-      <div class="col-6 col-md-3">
+      <div class="col-4">
         <q-select
           v-model="filterStatus"
           :options="statusOptions"
-          label="Статус"
           outlined
           dense
           emit-value
@@ -117,17 +78,10 @@
           clearable
         />
       </div>
-      <div class="col-6 col-md-3">
-        <q-input v-model="filterRoom" placeholder="Комната" outlined dense clearable>
-          <template v-slot:prepend>
-            <q-icon name="door_front" />
-          </template>
-        </q-input>
-      </div>
     </div>
 
-    <!-- Quick Filter Chips -->
-    <div class="q-mb-md">
+    <!-- Compact Filter Chips -->
+    <div class="q-mb-sm">
       <q-chip
         v-for="chip in filterChips"
         :key="chip.value"
@@ -135,13 +89,13 @@
         text-color="white"
         :outline="filterStatus !== chip.value"
         clickable
+        size="sm"
         @click="
           filterStatus =
             filterStatus === chip.value ? 'all' : (chip.value as 'present' | 'absent' | 'unknown')
         "
-        class="q-mr-sm"
+        class="q-mr-xs"
       >
-        <q-icon :name="chip.icon" size="xs" class="q-mr-xs" />
         {{ chip.label }} ({{ getStatusCount(chip.value) }})
       </q-chip>
 
@@ -150,10 +104,11 @@
         color="grey"
         text-color="white"
         removable
+        size="sm"
         @remove="clearAllFilters"
-        class="q-ml-md"
+        class="q-ml-xs"
       >
-        Очистить фильтры
+        Очистить
       </q-chip>
     </div>
 
@@ -239,24 +194,6 @@ const hasActiveFilters = computed(
 );
 
 // Methods
-function formatDateTime(date: Date | string | null | undefined) {
-  if (!date) return 'Не указано';
-
-  try {
-    const dateObj = new Date(date);
-    if (isNaN(dateObj.getTime())) return 'Неверная дата';
-
-    return new Intl.DateTimeFormat('ru-RU', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(dateObj);
-  } catch {
-    return 'Ошибка даты';
-  }
-}
 
 function getStatusCount(status: 'present' | 'absent' | 'unknown') {
   switch (status) {
@@ -396,16 +333,29 @@ onMounted(() => {
 
 <style scoped>
 .students-container {
-  min-height: 400px;
+  min-height: 300px;
 }
 
 .scroll-area {
-  height: 60vh;
+  height: 75vh;
 }
 
 @media (max-width: 600px) {
   .scroll-area {
-    height: 50vh;
+    height: 70vh;
+  }
+
+  /* Compact mobile styles */
+  .q-pa-md {
+    padding: 12px;
+  }
+
+  .q-mb-md {
+    margin-bottom: 12px;
+  }
+
+  .q-mb-sm {
+    margin-bottom: 8px;
   }
 }
 </style>

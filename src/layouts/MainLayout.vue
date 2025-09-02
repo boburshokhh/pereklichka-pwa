@@ -32,26 +32,18 @@
           aria-label="Меню"
           @click="toggleLeftDrawer"
           class="modern-btn"
+          color="primary"
         />
 
-        <q-toolbar-title class="text-weight-bold">
+        <q-toolbar-title class="text-weight-bold text-primary">
           <div class="row items-center no-wrap">
             <q-icon name="home" size="sm" class="q-mr-sm" color="primary" />
-            <span>Перекличка Общежития</span>
+            <span>Перекличка ДПС</span>
           </div>
         </q-toolbar-title>
 
         <div v-if="authStore.isAuthenticated" class="row items-center q-gutter-sm">
           <!-- Online/Offline indicator -->
-          <q-chip
-            :color="isOnline ? 'positive' : 'warning'"
-            text-color="white"
-            :icon="isOnline ? 'wifi' : 'wifi_off'"
-            size="sm"
-            class="modern-chip"
-          >
-            {{ isOnline ? 'Онлайн' : 'Офлайн' }}
-          </q-chip>
 
           <!-- User menu -->
           <q-btn flat round dense class="modern-btn">
@@ -176,8 +168,8 @@
         align="justify"
         narrow-indicator
         dense
-        active-color="white"
-        indicator-color="white"
+        active-color="rgb(25, 118, 210)"
+        indicator-color="primary"
       >
         <q-route-tab
           v-for="tab in bottomTabs"

@@ -1,5 +1,5 @@
 <template>
-  <q-card class="student-card q-mb-xs" :class="getCardClass()" bordered flat>
+  <q-card class="student-card q-mb-sm" :class="getCardClass()" bordered flat>
     <q-card-section class="q-pa-sm">
       <div class="row items-center">
         <!-- Student Avatar and Info -->
@@ -12,17 +12,22 @@
             </div>
 
             <div class="col">
-              <div class="text-subtitle2 text-weight-medium">{{ student.name }}</div>
-              <div class="text-caption text-grey-6">
-                <q-icon name="door_front" size="xs" class="q-mr-xs" />
-                Комната {{ student.room }}
-                <span v-if="student.group" class="q-ml-sm">
+              <div class="text-subtitle2 text-weight-bold q-mb-xs">{{ student.name }}</div>
+              <div class="text-caption text-grey-7 compact-line">
+                <span class="inline-item">
+                  <q-icon name="door_front" size="xs" class="q-mr-xs" />
+                  {{ student.room }}
+                </span>
+                <span v-if="student.group" class="inline-sep">•</span>
+                <span v-if="student.group" class="inline-item">
                   <q-icon name="group" size="xs" class="q-mr-xs" />
                   {{ student.group }}
                 </span>
-              </div>
-              <div v-if="student.course" class="text-caption text-grey-5">
-                {{ student.course }} курс
+                <span v-if="student.course" class="inline-sep">•</span>
+                <span v-if="student.course" class="inline-item">
+                  <q-icon name="school" size="xs" class="q-mr-xs" />
+                  {{ student.course }}
+                </span>
               </div>
             </div>
           </div>
@@ -32,56 +37,25 @@
         <div class="col-auto q-mr-sm">
           <q-chip
             :color="getStatusColor()"
-            text-color="white"
-            :icon="getStatusIcon()"
-            dense
+            :class="['status-chip', `status-${student.status}`]"
             size="sm"
+            dense
           >
-            {{ getStatusLabel() }}
+            <span class="status-text">{{ getStatusLabel() }}</span>
           </q-chip>
         </div>
 
         <!-- Action Buttons -->
         <div v-if="currentSession" class="col-auto">
-          <div class="row q-gutter-xs">
-            <q-btn
-              round
-              dense
-              size="sm"
-              :color="student.status === 'present' ? 'positive' : 'grey-4'"
-              :text-color="student.status === 'present' ? 'white' : 'grey-7'"
-              icon="check"
-              @click="markPresent"
-              :loading="isLoading"
-            >
-              <q-tooltip>Отметить присутствующим</q-tooltip>
-            </q-btn>
-
-            <q-btn
-              round
-              dense
-              size="sm"
-              :color="student.status === 'absent' ? 'negative' : 'grey-4'"
-              :text-color="student.status === 'absent' ? 'white' : 'grey-7'"
-              icon="close"
-              @click="markAbsent"
-              :loading="isLoading"
-            >
-              <q-tooltip>Отметить отсутствующим</q-tooltip>
-            </q-btn>
-
-            <q-btn
-              round
-              dense
-              size="sm"
-              color="grey-4"
-              text-color="grey-7"
-              icon="more_vert"
-              @click="showDetails"
-            >
-              <q-tooltip>Подробнее</q-tooltip>
-            </q-btn>
-          </div>
+          <q-btn
+            round
+            dense
+            size="sm"
+            color="grey-3"
+            text-color="grey-8"
+            icon="more_vert"
+            @click="openActionSheet"
+          />
         </div>
       </div>
 
@@ -89,7 +63,7 @@
       <div v-if="student.notes || student.lastChecked" class="q-mt-sm q-pt-sm border-top">
         <div v-if="student.lastChecked" class="text-caption text-grey-6 q-mb-xs">
           <q-icon name="schedule" size="xs" class="q-mr-xs" />
-          Проверено {{ formatTime(student.lastChecked) }}
+          {{ formatTime(student.lastChecked) }}
         </div>
         <div v-if="student.notes" class="text-caption">
           <q-icon name="note" size="xs" class="q-mr-xs" />
@@ -275,19 +249,6 @@ function getStatusColor() {
   }
 }
 
-function getStatusIcon() {
-  switch (props.student.status) {
-    case 'present':
-      return 'check_circle';
-    case 'absent':
-      return 'cancel';
-    case 'unknown':
-      return 'help';
-    default:
-      return 'help';
-  }
-}
-
 function getStatusLabel() {
   switch (props.student.status) {
     case 'present':
@@ -333,20 +294,91 @@ function markPresent() {
   }
 }
 
-function markAbsent() {
+function showAbsentReasonDialog() {
+  const reasonOptions = [
+    'Опаздывает',
+    'Без уважительной причины',
+    'По болезни',
+    'По семейным обстоятельствам',
+    'Учебная командировка',
+    'Другое',
+  ];
+
+  $q.dialog({
+    title: 'Причина отсутствия',
+    message: 'Выберите причину или введите свою',
+    options: {
+      type: 'radio',
+      model: '',
+      items: reasonOptions.map((reason) => ({ label: reason, value: reason })),
+    },
+    cancel: true,
+    persistent: false,
+  }).onOk((reason) => {
+    if (reason === 'Другое') {
+      // Показать диалог для ввода произвольной причины
+      $q.dialog({
+        title: 'Укажите причину',
+        message: 'Введите причину отсутствия',
+        prompt: {
+          model: '',
+          type: 'text',
+          isValid: (val: string) => val.length > 0,
+          label: 'Причина',
+        },
+        cancel: true,
+        persistent: false,
+      }).onOk((customReason) => {
+        if (customReason) {
+          markAbsentWithReason(customReason);
+        }
+      });
+    } else if (reason) {
+      markAbsentWithReason(reason);
+    }
+  });
+}
+
+function markAbsentWithReason(reason: string) {
   isLoading.value = true;
   try {
-    emit('markStudent', props.student.id, 'absent');
+    emit('markStudent', props.student.id, 'absent', reason);
 
     $q.notify({
       type: 'info',
-      message: `${props.student.name} отмечен отсутствующим`,
+      message: `${props.student.name} отмечен отсутствующим: ${reason}`,
       position: 'top',
-      timeout: 1500,
+      timeout: 2000,
     });
   } finally {
     isLoading.value = false;
   }
+}
+
+function openActionSheet() {
+  $q.dialog({
+    title: props.student.name,
+    message: 'Выберите действие',
+    options: {
+      type: 'radio',
+      model: '',
+      items: [
+        { label: 'Присутствует', value: 'present', icon: 'check', color: 'positive' },
+        { label: 'Отсутствует', value: 'absent', icon: 'close', color: 'negative' },
+        { label: 'Подробнее', value: 'details', icon: 'info', color: 'grey-8' },
+      ],
+    },
+    cancel: true,
+    persistent: false,
+  }).onOk((action) => {
+    if (action === 'present') {
+      markPresent();
+    } else if (action === 'absent') {
+      showAbsentReasonDialog();
+    } else if (action === 'details') {
+      showDetails();
+    }
+  });
 }
 
 function showDetails() {
@@ -397,12 +429,15 @@ function markAbsentWithNotes() {
 <style scoped>
 .student-card {
   transition: all 0.3s ease;
-  border-left: 4px solid transparent;
+  border-left: 3px solid transparent;
+  background: white;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  border-radius: 8px;
 }
 
 .student-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
 }
 
 .border-positive {
@@ -418,7 +453,83 @@ function markAbsentWithNotes() {
 }
 
 .border-top {
-  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+/* Keep actions aligned to the right side on all screens */
+.student-card .right-side {
+  margin-left: auto;
+}
+
+/* Compact secondary info */
+.compact-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.inline-item {
+  display: inline-flex;
+  align-items: center;
+}
+.inline-sep {
+  margin: 0 8px;
+  color: #9e9e9e;
+}
+
+/* Status chip tuning */
+.student-card .status-chip {
+  font-weight: 600;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  min-height: 24px;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.student-card .status-chip .status-text {
+  font-size: 0.75rem;
+  line-height: 1;
+  white-space: nowrap;
+  margin: 0;
+  padding: 0;
+}
+
+/* Status chip styles are now handled by Quasar color system for better contrast */
+
+/* Mobile adaptations for status chip */
+@media (max-width: 600px) {
+  .student-card .status-chip {
+    min-height: 28px;
+    padding: 10px 18px;
+    border-radius: 18px;
+  }
+
+  .student-card .status-chip .status-text {
+    font-size: 0.8rem;
+  }
+}
+
+/* Action button improvements */
+.student-card .action-btn {
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(2px);
+}
+
+.student-card .action-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+/* Subtle micro-interaction for card */
+.student-card .compact-line {
+  transition: color 0.2s ease;
+}
+
+.student-card:hover .compact-line {
+  color: rgba(0, 0, 0, 0.8);
 }
 
 @media (max-width: 600px) {
@@ -428,12 +539,24 @@ function markAbsentWithNotes() {
   }
 
   .student-card .col-auto {
-    margin-top: 8px;
+    margin-top: 12px;
     align-self: stretch;
   }
 
   .student-card .q-gutter-sm {
     justify-content: center;
   }
+
+  /* Keep compact actions, but make touch area larger */
+  .student-card .desktop-actions .q-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Default sizes for icon buttons */
+.student-card .desktop-actions .q-btn {
+  width: 40px;
+  height: 40px;
 }
 </style>

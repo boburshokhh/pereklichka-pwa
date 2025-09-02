@@ -124,14 +124,22 @@ body {
   background: var(--surface);
   box-shadow: var(--shadow);
   border-bottom: 1px solid var(--border);
+  color: var(--text-primary); /* Явно задаем черный цвет текста */
 
   .q-toolbar {
     min-height: 56px;
+    color: var(--text-primary); /* Цвет текста для тулбара */
   }
 
   .q-toolbar-title {
     font-weight: 500;
     font-size: 16px;
+    color: var(--text-primary); /* Явно задаем черный цвет для заголовка */
+  }
+
+  /* Убеждаемся, что все текстовые элементы в заголовке наследуют цвет */
+  .q-toolbar * {
+    color: inherit;
   }
 }
 
@@ -145,6 +153,7 @@ body {
       border-radius: var(--border-radius-small);
       margin: 4px;
       transition: all 0.3s ease;
+      color: var(--text-primary); /* Черный цвет для неактивных вкладок */
 
       &:hover {
         background: rgba(25, 118, 210, 0.1);
@@ -152,7 +161,7 @@ body {
 
       &.q-tab--active {
         background: var(--primary-color);
-        color: white;
+        color: white; /* Белый текст для активной вкладки */
       }
     }
   }

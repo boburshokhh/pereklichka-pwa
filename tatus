@@ -1,0 +1,32 @@
+warning: in the working copy of 'src/layouts/MainLayout.vue', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/src/layouts/MainLayout.vue b/src/layouts/MainLayout.vue[m
+[1mindex 32bea48..a59e0c8 100644[m
+[1m--- a/src/layouts/MainLayout.vue[m
+[1m+++ b/src/layouts/MainLayout.vue[m
+[36m@@ -32,12 +32,13 @@[m
+           aria-label="Меню"[m
+           @click="toggleLeftDrawer"[m
+           class="modern-btn"[m
+[32m+[m[32m          color="primary"[m
+         />[m
+ [m
+[31m-        <q-toolbar-title class="text-weight-bold">[m
+[32m+[m[32m        <q-toolbar-title class="text-weight-bold text-primary">[m
+           <div class="row items-center no-wrap">[m
+             <q-icon name="home" size="sm" class="q-mr-sm" color="primary" />[m
+[31m-            <span>Перекличка Общежития</span>[m
+[32m+[m[32m            <span>Перекличка ДПС</span>[m
+           </div>[m
+         </q-toolbar-title>[m
+ [m
+[36m@@ -176,8 +177,8 @@[m
+         align="justify"[m
+         narrow-indicator[m
+         dense[m
+[31m-        active-color="white"[m
+[31m-        indicator-color="white"[m
+[32m+[m[32m        active-color="rgb(25, 118, 210)"[m
+[32m+[m[32m        indicator-color="primary"[m
+       >[m
+         <q-route-tab[m
+           v-for="tab in bottomTabs"[m
