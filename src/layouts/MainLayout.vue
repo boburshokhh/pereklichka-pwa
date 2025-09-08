@@ -24,7 +24,7 @@
     <q-header class="modern-header">
       <q-toolbar>
         <q-btn
-          v-if="authStore.isAuthenticated"
+          v-if="isAuthenticated"
           flat
           dense
           round
@@ -42,20 +42,20 @@
           </div>
         </q-toolbar-title>
 
-        <div v-if="authStore.isAuthenticated" class="row items-center q-gutter-sm">
+        <div v-if="isAuthenticated" class="row items-center q-gutter-sm">
           <!-- Online/Offline indicator -->
 
           <!-- User menu -->
           <q-btn flat round dense class="modern-btn">
             <q-avatar size="32px" color="primary" text-color="white" class="modern-avatar">
-              {{ authStore.user?.name?.charAt(0) || 'U' }}
+              {{ user?.name?.charAt(0) || 'U' }}
             </q-avatar>
             <q-menu class="modern-card">
               <q-list style="min-width: 200px">
                 <q-item class="modern-list-item">
                   <q-item-section>
-                    <q-item-label class="text-weight-bold">{{ authStore.user?.name }}</q-item-label>
-                    <q-item-label caption>{{ getRoleLabel(authStore.user?.role) }}</q-item-label>
+                    <q-item-label class="text-weight-bold">{{ user?.name }}</q-item-label>
+                    <q-item-label caption>{{ getRoleLabel(user?.role) }}</q-item-label>
                   </q-item-section>
                 </q-item>
                 <q-separator />
@@ -74,7 +74,7 @@
 
     <!-- Left Drawer (Mobile Navigation) -->
     <q-drawer
-      v-if="authStore.isAuthenticated"
+      v-if="isAuthenticated"
       v-model="leftDrawerOpen"
       show-if-above
       bordered
@@ -88,18 +88,16 @@
           <q-item class="modern-card q-ma-md">
             <q-item-section avatar>
               <q-avatar size="48px" color="primary" text-color="white" class="modern-avatar">
-                {{ authStore.user?.name?.charAt(0) || 'U' }}
+                {{ user?.name?.charAt(0) || 'U' }}
               </q-avatar>
             </q-item-section>
             <q-item-section>
-              <q-item-label class="text-weight-bold text-primary">{{
-                authStore.user?.name
-              }}</q-item-label>
+              <q-item-label class="text-weight-bold text-primary">{{ user?.name }}</q-item-label>
               <q-item-label caption class="text-grey-6">{{
-                getRoleLabel(authStore.user?.role)
+                getRoleLabel(user?.role)
               }}</q-item-label>
-              <q-item-label caption class="text-grey-6" v-if="authStore.user?.dormitory">
-                {{ authStore.user.dormitory }}
+              <q-item-label caption class="text-grey-6" v-if="user?.dormitory">
+                {{ user.dormitory }}
               </q-item-label>
             </q-item-section>
           </q-item>
@@ -121,7 +119,7 @@
           <q-item-label header class="text-grey-8 q-pa-md">Быстрые действия</q-item-label>
 
           <q-item
-            v-if="authStore.canManageRollCall && !rollCallStore.currentSession"
+            v-if="canManageRollCall && !rollCallStore.currentSession"
             clickable
             @click="startQuickRollCall"
             class="modern-list-item q-mx-md"
@@ -162,7 +160,7 @@
     </q-page-container>
 
     <!-- Bottom Navigation (Mobile) -->
-    <q-footer v-if="authStore.isAuthenticated && $q.screen.lt.sm" class="modern-nav">
+    <q-footer v-if="isAuthenticated && $q.screen.lt.sm" class="modern-nav">
       <q-tabs
         v-model="activeTab"
         align="justify"
@@ -190,12 +188,12 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
-import { useAuthStore } from 'src/stores/auth-store';
+import { useAuth } from 'src/composables/useAuth';
 import { useRollCallStore } from 'src/stores/roll-call-store';
 import NavigationItem from 'components/NavigationItem.vue';
 
-// Stores
-const authStore = useAuthStore();
+// Stores & Composables
+const { user, isAuthenticated, isStudent, canManageRollCall, logout: authLogout } = useAuth();
 const rollCallStore = useRollCallStore();
 const $q = useQuasar();
 const router = useRouter();
@@ -241,19 +239,37 @@ const navigationItems = computed(() => {
       roles: ['admin', 'supervisor'],
     },
     {
+      label: 'Дашборд ДПС',
+      icon: 'apartment',
+      to: '/supervisor-dashboard',
+      roles: ['supervisor'],
+    },
+    {
+      label: 'Студенты ДПС',
+      icon: 'people_outline',
+      to: '/supervisor-students',
+      roles: ['supervisor'],
+    },
+    {
       label: 'Мой статус',
       icon: 'person',
       to: '/my-status',
       roles: ['student'],
     },
+    {
+      label: 'Моя комната',
+      icon: 'home',
+      to: '/my-room',
+      roles: ['student'],
+    },
   ];
 
-  return items.filter((item) => item.roles.includes(authStore.user?.role || 'student'));
+  return items.filter((item) => item.roles.includes(user?.role || 'student'));
 });
 
 // Bottom tabs for mobile
-const bottomTabs = computed(() =>
-  [
+const bottomTabs = computed(() => {
+  const tabs = [
     {
       name: 'dashboard',
       icon: 'dashboard',
@@ -278,16 +294,30 @@ const bottomTabs = computed(() =>
       label: 'Отчеты',
       to: '/reports',
     },
-  ].filter((tab) => {
-    if (
-      authStore.isStudent &&
-      (tab.name === 'roll-call' || tab.name === 'students' || tab.name === 'reports')
-    ) {
-      return false;
+    {
+      name: 'my-status',
+      icon: 'person',
+      label: 'Статус',
+      to: '/my-status',
+    },
+    {
+      name: 'my-room',
+      icon: 'home',
+      label: 'Комната',
+      to: '/my-room',
+    },
+  ];
+
+  return tabs.filter((tab) => {
+    if (isStudent) {
+      // Для студентов показываем только главную, статус и комнату
+      return ['dashboard', 'my-status', 'my-room'].includes(tab.name);
+    } else {
+      // Для админов и комендантов скрываем студенческие разделы
+      return !['my-status', 'my-room'].includes(tab.name);
     }
-    return true;
-  }),
-);
+  });
+});
 
 // Methods
 function toggleLeftDrawer() {
@@ -314,17 +344,16 @@ function logout() {
     cancel: true,
     persistent: true,
   }).onOk(() => {
-    authStore.logout();
-    void router.push('/auth/login');
+    void authLogout();
   });
 }
 
 function startQuickRollCall() {
-  if (authStore.user) {
+  if (user) {
     rollCallStore.startRollCall(
-      authStore.user.id,
-      authStore.user.name,
-      authStore.user.dormitory || 'Общежитие №1',
+      user.id.toString(),
+      user.name || user.username,
+      user.dormitory || 'Общежитие №1',
     );
     void router.push('/roll-call');
     leftDrawerOpen.value = false;
@@ -347,7 +376,6 @@ function updateOnlineStatus() {
 
 onMounted(() => {
   // Initialize stores
-  authStore.initializeAuth();
   rollCallStore.loadFromLocalStorage();
 
   // Update time every minute

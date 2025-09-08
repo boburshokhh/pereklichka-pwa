@@ -21,7 +21,7 @@
             placeholder="Логин или имя пользователя"
             outlined
             :rules="[(val) => !!val || 'Поле обязательно для заполнения']"
-            :disable="authStore.isLoading"
+            :disable="isLoading"
             autocomplete="username"
             class="modern-input"
           >
@@ -39,7 +39,7 @@
             placeholder="Пароль"
             outlined
             :rules="[(val) => !!val || 'Поле обязательно для заполнения']"
-            :disable="authStore.isLoading"
+            :disable="isLoading"
             autocomplete="current-password"
             class="modern-input"
           >
@@ -65,10 +65,17 @@
           <q-checkbox
             v-model="loginForm.rememberMe"
             label="Запомнить меня"
-            :disable="authStore.isLoading"
+            :disable="isLoading"
             color="primary"
           />
-          <q-btn flat color="primary" label="Забыли пароль?" no-caps size="sm" />
+          <q-btn
+            flat
+            color="primary"
+            label="Забыли пароль?"
+            no-caps
+            size="sm"
+            @click="$router.push('/auth/forgot-password')"
+          />
         </div>
 
         <!-- Login Button -->
@@ -77,7 +84,7 @@
           label="Войти"
           color="primary"
           size="lg"
-          :loading="authStore.isLoading"
+          :loading="isLoading"
           :disable="!loginForm.username || !loginForm.password"
           class="login-btn"
           no-caps
@@ -135,6 +142,22 @@
             Пароль для всех демо-пользователей: <strong>123456</strong>
           </div>
         </div>
+
+        <!-- Registration Link -->
+        <div class="registration-section">
+          <q-separator />
+          <div class="registration-content">
+            <p class="registration-text">Нет аккаунта?</p>
+            <q-btn
+              flat
+              color="primary"
+              label="Зарегистрироваться"
+              no-caps
+              @click="$router.push('/auth/register')"
+              class="registration-btn"
+            />
+          </div>
+        </div>
       </q-form>
     </div>
   </div>
@@ -142,14 +165,10 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import { useQuasar } from 'quasar';
-import { useAuthStore } from 'src/stores/auth-store';
+import { useAuth } from 'src/composables/useAuth';
 
 // Composables
-const router = useRouter();
-const $q = useQuasar();
-const authStore = useAuthStore();
+const { login, isLoading } = useAuth();
 
 // State
 const loginForm = ref({
@@ -190,33 +209,7 @@ const demoUsers = [
 
 // Methods
 const onSubmit = async () => {
-  try {
-    const success = await authStore.login(loginForm.value.username, loginForm.value.password);
-
-    if (success) {
-      $q.notify({
-        type: 'positive',
-        message: 'Вход выполнен успешно!',
-        position: 'top',
-      });
-
-      // Redirect to dashboard
-      void router.push('/');
-    } else {
-      $q.notify({
-        type: 'negative',
-        message: 'Неверный логин или пароль',
-        position: 'top',
-      });
-    }
-  } catch (error) {
-    console.error('Login error:', error);
-    $q.notify({
-      type: 'negative',
-      message: 'Ошибка при входе в систему',
-      position: 'top',
-    });
-  }
+  await login(loginForm.value.username, loginForm.value.password);
 };
 
 interface DemoUser {
@@ -447,6 +440,31 @@ onMounted(() => {
 
       strong {
         color: #424242;
+      }
+    }
+  }
+
+  .registration-section {
+    margin-top: 24px;
+    padding-top: 24px;
+
+    .registration-content {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+
+      .registration-text {
+        margin: 0;
+        color: #757575;
+        font-size: 14px;
+      }
+
+      .registration-btn {
+        font-size: 14px;
+        font-weight: 500;
+        color: #1976d2;
       }
     }
   }

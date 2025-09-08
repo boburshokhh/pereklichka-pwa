@@ -11,6 +11,18 @@ const routes: RouteRecordRaw[] = [
         component: () => import('pages/auth/LoginPage.vue'),
         meta: { requiresAuth: false },
       },
+      {
+        path: 'register',
+        name: 'register',
+        component: () => import('pages/auth/RegisterPage.vue'),
+        meta: { requiresAuth: false },
+      },
+      {
+        path: 'forgot-password',
+        name: 'forgot-password',
+        component: () => import('pages/auth/ForgotPasswordPage.vue'),
+        meta: { requiresAuth: false },
+      },
     ],
   },
 
@@ -38,6 +50,18 @@ const routes: RouteRecordRaw[] = [
         meta: { roles: ['admin', 'supervisor'] },
       },
       {
+        path: 'supervisor-dashboard',
+        name: 'supervisor-dashboard',
+        component: () => import('pages/SupervisorDashboardPage.vue'),
+        meta: { roles: ['supervisor'] },
+      },
+      {
+        path: 'supervisor-students',
+        name: 'supervisor-students',
+        component: () => import('pages/SupervisorStudentsPage.vue'),
+        meta: { roles: ['supervisor'] },
+      },
+      {
         path: 'reports',
         name: 'reports',
         component: () => import('pages/ReportsPage.vue'),
@@ -53,6 +77,12 @@ const routes: RouteRecordRaw[] = [
         path: 'my-status',
         name: 'my-status',
         component: () => import('pages/MyStatusPage.vue'),
+        meta: { roles: ['student'] },
+      },
+      {
+        path: 'my-room',
+        name: 'my-room',
+        component: () => import('pages/MyRoomPage.vue'),
         meta: { roles: ['student'] },
       },
     ],

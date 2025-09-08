@@ -34,41 +34,48 @@ export default defineRouter(function (/* { store, ssrContext } */) {
   });
 
   // Navigation guards
-  Router.beforeEach((to, from, next) => {
+  Router.beforeEach(async (to, from, next) => {
     // Import stores dynamically to avoid circular dependencies
-    void import('src/stores/auth-store').then(({ useAuthStore }) => {
-      const authStore = useAuthStore();
+    const { useAuthStore } = await import('src/stores/auth-store');
+    const authStore = useAuthStore();
 
-      // Initialize auth state from localStorage
-      authStore.initializeAuth();
+    try {
+      // Initialize auth state from localStorage and validate tokens
+      await authStore.initializeAuth();
+    } catch (error) {
+      console.warn('Error initializing auth:', error);
+      // Continue with navigation even if auth initialization fails
+    }
 
-      const requiresAuth = to.meta.requiresAuth !== false; // Default to true
-      const requiredRoles = to.meta.roles as string[] | undefined;
+    const requiresAuth = to.meta.requiresAuth !== false; // Default to true
+    const requiredRoles = to.meta.roles as string[] | undefined;
 
-      if (requiresAuth) {
-        if (!authStore.isAuthenticated) {
-          // Redirect to login if not authenticated
-          next('/auth/login');
-          return;
-        }
+    if (requiresAuth) {
+      if (!authStore.isAuthenticated) {
+        // Redirect to login if not authenticated
+        next('/auth/login');
+        return;
+      }
 
-        if (requiredRoles && requiredRoles.length > 0) {
-          if (!authStore.user || !requiredRoles.includes(authStore.user.role)) {
-            // Redirect to dashboard if user doesn't have required role
-            next('/');
-            return;
-          }
-        }
-      } else {
-        // If trying to access login page while authenticated, redirect to dashboard
-        if (to.name === 'login' && authStore.isAuthenticated) {
+      if (requiredRoles && requiredRoles.length > 0) {
+        if (!authStore.user || !requiredRoles.includes(authStore.user.role)) {
+          // Redirect to dashboard if user doesn't have required role
           next('/');
           return;
         }
       }
+    } else {
+      // If trying to access auth pages while authenticated, redirect to dashboard
+      if (
+        (to.name === 'login' || to.name === 'register' || to.name === 'forgot-password') &&
+        authStore.isAuthenticated
+      ) {
+        next('/');
+        return;
+      }
+    }
 
-      next();
-    });
+    next();
   });
 
   return Router;

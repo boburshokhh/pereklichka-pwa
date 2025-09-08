@@ -7,26 +7,26 @@
           <div class="row items-center no-wrap">
             <div class="col-auto q-mr-sm">
               <q-avatar :color="getAvatarColor()" text-color="white" size="32px">
-                {{ student.name.charAt(0) }}
+                {{ studentName.charAt(0) }}
               </q-avatar>
             </div>
 
             <div class="col">
-              <div class="text-subtitle2 text-weight-bold q-mb-xs">{{ student.name }}</div>
+              <div class="text-subtitle2 text-weight-bold q-mb-xs">{{ studentName }}</div>
               <div class="text-caption text-grey-7 compact-line">
                 <span class="inline-item">
                   <q-icon name="door_front" size="xs" class="q-mr-xs" />
-                  {{ student.room }}
+                  {{ roomInfo }}
                 </span>
-                <span v-if="student.group" class="inline-sep">•</span>
-                <span v-if="student.group" class="inline-item">
+                <span v-if="student.group_name" class="inline-sep">•</span>
+                <span v-if="student.group_name" class="inline-item">
                   <q-icon name="group" size="xs" class="q-mr-xs" />
-                  {{ student.group }}
+                  {{ student.group_name }}
                 </span>
                 <span v-if="student.course" class="inline-sep">•</span>
                 <span v-if="student.course" class="inline-item">
                   <q-icon name="school" size="xs" class="q-mr-xs" />
-                  {{ student.course }}
+                  {{ student.course }} курс
                 </span>
               </div>
             </div>
@@ -60,10 +60,10 @@
       </div>
 
       <!-- Additional Info (when expanded or has notes) -->
-      <div v-if="student.notes || student.lastChecked" class="q-mt-sm q-pt-sm border-top">
-        <div v-if="student.lastChecked" class="text-caption text-grey-6 q-mb-xs">
+      <div v-if="student.notes || student.marked_at" class="q-mt-sm q-pt-sm border-top">
+        <div v-if="student.marked_at" class="text-caption text-grey-6 q-mb-xs">
           <q-icon name="schedule" size="xs" class="q-mr-xs" />
-          {{ formatTime(student.lastChecked) }}
+          {{ formatTime(student.marked_at) }}
         </div>
         <div v-if="student.notes" class="text-caption">
           <q-icon name="note" size="xs" class="q-mr-xs" />
@@ -76,28 +76,38 @@
     <q-dialog v-model="showDetailsDialog" persistent>
       <q-card style="min-width: 350px">
         <q-card-section>
-          <div class="text-h6">{{ student.name }}</div>
+          <div class="text-h6">{{ studentName }}</div>
         </q-card-section>
 
         <q-card-section class="q-pt-none">
           <q-list dense>
             <q-item>
               <q-item-section avatar>
+                <q-icon name="badge" />
+              </q-item-section>
+              <q-item-section>
+                <q-item-label>Студенческий билет</q-item-label>
+                <q-item-label caption>{{ student.student_number }}</q-item-label>
+              </q-item-section>
+            </q-item>
+
+            <q-item>
+              <q-item-section avatar>
                 <q-icon name="door_front" />
               </q-item-section>
               <q-item-section>
                 <q-item-label>Комната</q-item-label>
-                <q-item-label caption>{{ student.room }}</q-item-label>
+                <q-item-label caption>{{ roomInfo }}</q-item-label>
               </q-item-section>
             </q-item>
 
-            <q-item v-if="student.group">
+            <q-item v-if="student.group_name">
               <q-item-section avatar>
                 <q-icon name="group" />
               </q-item-section>
               <q-item-section>
                 <q-item-label>Группа</q-item-label>
-                <q-item-label caption>{{ student.group }}</q-item-label>
+                <q-item-label caption>{{ student.group_name }}</q-item-label>
               </q-item-section>
             </q-item>
 
@@ -107,7 +117,7 @@
               </q-item-section>
               <q-item-section>
                 <q-item-label>Курс</q-item-label>
-                <q-item-label caption>{{ student.course }}</q-item-label>
+                <q-item-label caption>{{ student.course }} курс</q-item-label>
               </q-item-section>
             </q-item>
 
@@ -131,13 +141,13 @@
               </q-item-section>
             </q-item>
 
-            <q-item v-if="student.lastChecked">
+            <q-item v-if="student.marked_at">
               <q-item-section avatar>
                 <q-icon name="schedule" />
               </q-item-section>
               <q-item-section>
                 <q-item-label>Последняя проверка</q-item-label>
-                <q-item-label caption>{{ formatDateTime(student.lastChecked) }}</q-item-label>
+                <q-item-label caption>{{ formatDateTime(student.marked_at) }}</q-item-label>
               </q-item-section>
             </q-item>
           </q-list>
@@ -161,16 +171,36 @@
             label="Присутствует"
             color="positive"
             icon="check"
-            @click="markPresentWithNotes"
+            @click="markWithStatus('present')"
             :loading="isLoading"
+            size="sm"
+          />
+          <q-btn
+            flat
+            label="Опоздал"
+            color="orange"
+            icon="schedule"
+            @click="markWithStatus('late')"
+            :loading="isLoading"
+            size="sm"
           />
           <q-btn
             flat
             label="Отсутствует"
             color="negative"
             icon="close"
-            @click="markAbsentWithNotes"
+            @click="markWithStatus('absent')"
             :loading="isLoading"
+            size="sm"
+          />
+          <q-btn
+            flat
+            label="Уважительная"
+            color="blue"
+            icon="verified"
+            @click="markWithStatus('excused')"
+            :loading="isLoading"
+            size="sm"
           />
         </q-card-actions>
 
@@ -183,13 +213,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { useQuasar } from 'quasar';
-import type { Student } from 'src/stores/roll-call-store';
+import type { RollCallStudent } from 'src/stores/real-roll-call-store';
 
 // Props
 interface Props {
-  student: Student;
+  student: RollCallStudent;
   index: number;
   currentSession: boolean;
 }
@@ -198,7 +228,11 @@ const props = defineProps<Props>();
 
 // Emits
 const emit = defineEmits<{
-  markStudent: [studentId: string, status: 'present' | 'absent', notes?: string];
+  markStudent: [
+    recordId: string,
+    status: 'present' | 'absent' | 'late' | 'excused',
+    notes?: string,
+  ];
 }>();
 
 // Composables
@@ -209,6 +243,16 @@ const isLoading = ref(false);
 const showDetailsDialog = ref(false);
 const notesInput = ref(props.student.notes || '');
 
+// Computed property для отображения имени
+const studentName = computed(() => {
+  return `${props.student.first_name} ${props.student.last_name}`.trim();
+});
+
+// Computed property для отображения комнаты
+const roomInfo = computed(() => {
+  return `${props.student.floor_number}-${props.student.room_number}`;
+});
+
 // Methods
 function getCardClass() {
   switch (props.student.status) {
@@ -216,6 +260,10 @@ function getCardClass() {
       return 'bg-light-green-1 border-positive';
     case 'absent':
       return 'bg-red-1 border-negative';
+    case 'late':
+      return 'bg-orange-1 border-orange';
+    case 'excused':
+      return 'bg-blue-1 border-blue';
     case 'unknown':
       return 'bg-amber-1 border-warning';
     default:
@@ -229,6 +277,10 @@ function getAvatarColor() {
       return 'positive';
     case 'absent':
       return 'negative';
+    case 'late':
+      return 'orange';
+    case 'excused':
+      return 'blue';
     case 'unknown':
       return 'warning';
     default:
@@ -242,6 +294,10 @@ function getStatusColor() {
       return 'positive';
     case 'absent':
       return 'negative';
+    case 'late':
+      return 'orange';
+    case 'excused':
+      return 'blue';
     case 'unknown':
       return 'warning';
     default:
@@ -255,6 +311,10 @@ function getStatusLabel() {
       return 'Присутствует';
     case 'absent':
       return 'Отсутствует';
+    case 'late':
+      return 'Опоздал';
+    case 'excused':
+      return 'Уважительная';
     case 'unknown':
       return 'Не проверен';
     default:
@@ -262,14 +322,14 @@ function getStatusLabel() {
   }
 }
 
-function formatTime(date: Date) {
+function formatTime(date: string | Date) {
   return new Intl.DateTimeFormat('ru-RU', {
     hour: '2-digit',
     minute: '2-digit',
   }).format(new Date(date));
 }
 
-function formatDateTime(date: Date) {
+function formatDateTime(date: string | Date) {
   return new Intl.DateTimeFormat('ru-RU', {
     day: '2-digit',
     month: '2-digit',
@@ -281,11 +341,11 @@ function formatDateTime(date: Date) {
 function markPresent() {
   isLoading.value = true;
   try {
-    emit('markStudent', props.student.id, 'present');
+    emit('markStudent', props.student.record_id, 'present');
 
     $q.notify({
       type: 'positive',
-      message: `${props.student.name} отмечен присутствующим`,
+      message: `${studentName.value} отмечен присутствующим`,
       position: 'top',
       timeout: 1500,
     });
@@ -342,11 +402,11 @@ function showAbsentReasonDialog() {
 function markAbsentWithReason(reason: string) {
   isLoading.value = true;
   try {
-    emit('markStudent', props.student.id, 'absent', reason);
+    emit('markStudent', props.student.record_id, 'absent', reason);
 
     $q.notify({
       type: 'info',
-      message: `${props.student.name} отмечен отсутствующим: ${reason}`,
+      message: `${studentName.value} отмечен отсутствующим: ${reason}`,
       position: 'top',
       timeout: 2000,
     });
@@ -355,16 +415,43 @@ function markAbsentWithReason(reason: string) {
   }
 }
 
+// Новая функция для отметки с определенным статусом
+function markWithStatus(status: 'present' | 'absent' | 'late' | 'excused') {
+  isLoading.value = true;
+  try {
+    emit('markStudent', props.student.record_id, status, notesInput.value);
+    showDetailsDialog.value = false;
+
+    const statusLabels = {
+      present: 'присутствующим',
+      absent: 'отсутствующим',
+      late: 'опоздавшим',
+      excused: 'по уважительной причине',
+    };
+
+    $q.notify({
+      type: status === 'present' || status === 'late' ? 'positive' : 'info',
+      message: `${studentName.value} отмечен ${statusLabels[status]}`,
+      position: 'top',
+      timeout: 1500,
+    });
+  } finally {
+    isLoading.value = false;
+  }
+}
+
 function openActionSheet() {
   $q.dialog({
-    title: props.student.name,
+    title: studentName.value,
     message: 'Выберите действие',
     options: {
       type: 'radio',
       model: '',
       items: [
         { label: 'Присутствует', value: 'present', icon: 'check', color: 'positive' },
+        { label: 'Опоздал', value: 'late', icon: 'schedule', color: 'orange' },
         { label: 'Отсутствует', value: 'absent', icon: 'close', color: 'negative' },
+        { label: 'Уважительная', value: 'excused', icon: 'verified', color: 'blue' },
         { label: 'Подробнее', value: 'details', icon: 'info', color: 'grey-8' },
       ],
     },
@@ -373,6 +460,10 @@ function openActionSheet() {
   }).onOk((action) => {
     if (action === 'present') {
       markPresent();
+    } else if (action === 'late') {
+      emit('markStudent', props.student.record_id, 'late');
+    } else if (action === 'excused') {
+      emit('markStudent', props.student.record_id, 'excused');
     } else if (action === 'absent') {
       showAbsentReasonDialog();
     } else if (action === 'details') {
@@ -391,15 +482,16 @@ function closeDetails() {
   notesInput.value = props.student.notes || '';
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function markPresentWithNotes() {
   isLoading.value = true;
   try {
-    emit('markStudent', props.student.id, 'present', notesInput.value);
+    emit('markStudent', props.student.record_id, 'present', notesInput.value);
     showDetailsDialog.value = false;
 
     $q.notify({
       type: 'positive',
-      message: `${props.student.name} отмечен присутствующим`,
+      message: `${studentName.value} отмечен присутствующим`,
       position: 'top',
       timeout: 1500,
     });
@@ -408,15 +500,16 @@ function markPresentWithNotes() {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function markAbsentWithNotes() {
   isLoading.value = true;
   try {
-    emit('markStudent', props.student.id, 'absent', notesInput.value);
+    emit('markStudent', props.student.record_id, 'absent', notesInput.value);
     showDetailsDialog.value = false;
 
     $q.notify({
       type: 'info',
-      message: `${props.student.name} отмечен отсутствующим`,
+      message: `${studentName.value} отмечен отсутствующим`,
       position: 'top',
       timeout: 1500,
     });
@@ -446,6 +539,14 @@ function markAbsentWithNotes() {
 
 .border-negative {
   border-left-color: #c10015;
+}
+
+.border-orange {
+  border-left-color: #ff9800;
+}
+
+.border-blue {
+  border-left-color: #2196f3;
 }
 
 .border-warning {

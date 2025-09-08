@@ -33,4 +33,9 @@ export default store((/* { ssrContext } */) => {
 
 // Export stores
 export * from './auth-store';
-export * from './roll-call-store';
+export * from './real-roll-call-store';
+export * from './supervisor-store';
+export * from './room-store';
+
+// Export API
+export { supervisorAPI, rollCallAPI, roomAPI } from '../services/api';

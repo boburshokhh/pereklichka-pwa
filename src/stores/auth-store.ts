@@ -1,11 +1,28 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { LocalStorage } from 'quasar';
+import { authAPI, type LoginRequest } from 'src/services/api';
 
 export interface User {
-  id: string;
-  name: string;
+  id: number;
+  username: string;
+  contact: string;
+  contactType: 'email' | 'phone';
   role: 'admin' | 'supervisor' | 'student';
+  isVerified: boolean;
+  createdAt: string;
+  updatedAt?: string;
+  avatarFileName?: string;
+  firstName?: string;
+  lastName?: string;
+  middleName?: string;
+  phone?: string;
+  email?: string;
+  studentId?: string;
+  groupName?: string;
+  course?: number;
+  // Дополнительные поля для совместимости с UI
+  name?: string;
   dormitory?: string;
   room?: string;
 }
@@ -26,76 +43,149 @@ export const useAuthStore = defineStore('auth', () => {
   const login = async (username: string, password: string): Promise<boolean> => {
     isLoading.value = true;
     try {
-      // Симуляция API запроса
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const credentials: LoginRequest = { username, password };
+      const response = await authAPI.login(credentials);
 
-      // Демо пользователи
-      const demoUsers: User[] = [
-        {
-          id: '1',
-          name: 'Администратор',
-          role: 'admin',
-        },
-        {
-          id: '2',
-          name: 'Комендант Иван Петров',
-          role: 'supervisor',
-          dormitory: 'Общежитие №1',
-        },
-        {
-          id: '3',
-          name: 'Студент Алексей Сидоров',
-          role: 'student',
-          dormitory: 'Общежитие №1',
-          room: '205',
-        },
-      ];
+      if (response.user && response.tokens) {
+        // Преобразуем данные пользователя для совместимости с UI
+        const userData: User = {
+          ...response.user,
+          name: response.user.firstName
+            ? `${response.user.firstName} ${response.user.lastName || ''}`.trim()
+            : response.user.username,
+        };
 
-      const foundUser = demoUsers.find(
-        (u) =>
-          u.name.toLowerCase().includes(username.toLowerCase()) ||
-          (username === 'admin' && u.role === 'admin') ||
-          (username === 'supervisor' && u.role === 'supervisor') ||
-          (username === 'student' && u.role === 'student'),
-      );
-
-      if (foundUser && password === '123456') {
-        user.value = foundUser;
+        user.value = userData;
         isAuthenticated.value = true;
 
         // Сохраняем в LocalStorage
-        LocalStorage.set('user', foundUser);
+        LocalStorage.set('user', userData);
         LocalStorage.set('isAuthenticated', true);
+        LocalStorage.set('accessToken', response.tokens.accessToken);
+        LocalStorage.set('refreshToken', response.tokens.refreshToken);
 
         return true;
       }
 
       return false;
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Login error:', error);
-      return false;
+      throw error; // Пробрасываем ошибку для обработки в UI
     } finally {
       isLoading.value = false;
     }
   };
 
-  const logout = () => {
-    user.value = null;
-    isAuthenticated.value = false;
+  const logout = async () => {
+    try {
+      // Вызываем API для выхода из системы
+      await authAPI.logout();
+    } catch (error) {
+      console.warn('Ошибка при выходе из системы:', error);
+    } finally {
+      // Очищаем состояние независимо от результата API запроса
+      user.value = null;
+      isAuthenticated.value = false;
 
-    // Очищаем LocalStorage
-    LocalStorage.remove('user');
-    LocalStorage.remove('isAuthenticated');
+      // Очищаем LocalStorage
+      LocalStorage.remove('user');
+      LocalStorage.remove('isAuthenticated');
+      LocalStorage.remove('accessToken');
+      LocalStorage.remove('refreshToken');
+    }
   };
 
-  const initializeAuth = () => {
+  const initializeAuth = async () => {
     // Восстанавливаем состояние из LocalStorage
     const savedUser = LocalStorage.getItem('user');
     const savedAuth = LocalStorage.getItem('isAuthenticated');
+    const accessToken = LocalStorage.getItem('accessToken');
 
-    if (savedUser && savedAuth) {
+    if (savedUser && savedAuth && accessToken) {
       user.value = savedUser as User;
       isAuthenticated.value = savedAuth as boolean;
+
+      // Проверяем актуальность токена, пытаясь получить текущего пользователя
+      try {
+        const currentUser = await authAPI.getCurrentUser();
+        const userData: User = {
+          ...currentUser,
+          name: currentUser.firstName
+            ? `${currentUser.firstName} ${currentUser.lastName || ''}`.trim()
+            : currentUser.username,
+        };
+
+        user.value = userData;
+        LocalStorage.set('user', userData);
+      } catch {
+        // Если токен невалиден, очищаем данные
+        console.warn('Токен недействителен, очищаем сессию');
+        await logout();
+      }
+    }
+  };
+
+  // Регистрация пользователя
+  const register = async (
+    contact: string,
+    code: string,
+    username: string,
+    password: string,
+  ): Promise<boolean> => {
+    isLoading.value = true;
+    try {
+      const response = await authAPI.completeRegistration({
+        contact,
+        code,
+        username,
+        password,
+      });
+
+      if (response.user && response.tokens) {
+        const userData: User = {
+          ...response.user,
+          name: response.user.firstName
+            ? `${response.user.firstName} ${response.user.lastName || ''}`.trim()
+            : response.user.username,
+        };
+
+        user.value = userData;
+        isAuthenticated.value = true;
+
+        // Сохраняем в LocalStorage
+        LocalStorage.set('user', userData);
+        LocalStorage.set('isAuthenticated', true);
+        LocalStorage.set('accessToken', response.tokens.accessToken);
+        LocalStorage.set('refreshToken', response.tokens.refreshToken);
+
+        return true;
+      }
+
+      return false;
+    } catch (error: unknown) {
+      console.error('Registration error:', error);
+      throw error;
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
+  // Обновление данных пользователя
+  const updateUserData = async (): Promise<void> => {
+    try {
+      const currentUser = await authAPI.getCurrentUser();
+      const userData: User = {
+        ...currentUser,
+        name: currentUser.firstName
+          ? `${currentUser.firstName} ${currentUser.lastName || ''}`.trim()
+          : currentUser.username,
+      };
+
+      user.value = userData;
+      LocalStorage.set('user', userData);
+    } catch (error) {
+      console.error('Ошибка обновления данных пользователя:', error);
+      throw error;
     }
   };
 
@@ -114,6 +204,8 @@ export const useAuthStore = defineStore('auth', () => {
     // Actions
     login,
     logout,
+    register,
     initializeAuth,
+    updateUserData,
   };
 });
