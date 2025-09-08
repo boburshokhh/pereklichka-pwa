@@ -78,7 +78,7 @@ export interface ResetPasswordRequest {
 const getBaseURL = (): string => {
   // В production используем реальный домен
   if (process.env.NODE_ENV === 'production') {
-    return 'https://dormitory.gubkin.uz/api';
+    return 'https://api.dormitory.gubkin.uz/api';
   }
 
   // В development можно настроить локальный бэкенд
